@@ -43,11 +43,18 @@ export function TodayPage() {
   const [dateKey, setDateKey] = useState(toDateKey());
   const day = data.daily[dateKey];
   const meal = data.meals[dateKey];
-  const foodById = useMemo(() => new Map(foods.map((food) => [food.id, food])), []);
+  const allFoods = useMemo(
+    () => [...foods, ...data.customFoods],
+    [data.customFoods]
+  );
+  const foodById = useMemo(
+    () => new Map(allFoods.map((food) => [food.id, food])),
+    [allFoods]
+  );
   const targets = useMemo(() => calculateTargets(data.profile), [data.profile]);
   const totals = useMemo(
-    () => sumNutrients(foods, meal?.items ?? []),
-    [meal?.items]
+    () => sumNutrients(allFoods, meal?.items ?? []),
+    [allFoods, meal?.items]
   );
   const targetByKey = useMemo(
     () => Object.fromEntries(targets.map((target) => [target.key, target])),
@@ -60,14 +67,13 @@ export function TodayPage() {
     return Array.from({ length: 7 }, (_, index) => shiftDate(start, index));
   }, [dateKey]);
   const weeklyProgress = useMemo(
-    () => calculateWeeklyProgress(foods, data.meals, weekKeys),
-    [data.meals, weekKeys]
+    () => calculateWeeklyProgress(allFoods, data.meals, weekKeys),
+    [allFoods, data.meals, weekKeys]
   );
   const lastWeekKeys = getLastDays(7, dateKey);
   const loggedDays = lastWeekKeys.filter((date) => Boolean(data.daily[date])).length;
   const mealFoods = (meal?.items ?? [])
     .map((item) => ({ ...item, food: foodById.get(item.foodId) }))
-    .filter((item) => item.food)
     .slice(0, 4);
   const greetingName = data.profile.name ? `${data.profile.name}，` : "";
   const water = day?.waterMl ?? 0;
@@ -316,11 +322,11 @@ export function TodayPage() {
           </div>
           <div className="meal-preview">
             {mealFoods.length > 0 ? (
-              mealFoods.map(({ food, grams, foodId }) => (
-                <div className="meal-preview-item" key={foodId}>
-                  <span>{food?.emoji}</span>
+              mealFoods.map(({ food, grams, foodId, foodName, emoji, slot }) => (
+                <div className="meal-preview-item" key={`${slot}-${foodId}`}>
+                  <span>{emoji ?? food?.emoji ?? "🥣"}</span>
                   <div>
-                    <strong>{food?.name}</strong>
+                    <strong>{foodName ?? food?.name ?? "自定义食物"}</strong>
                     <small>{grams} g</small>
                   </div>
                 </div>

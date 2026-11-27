@@ -4,6 +4,12 @@ export type HealthGoal = "balanced" | "lose" | "gain" | "maintain";
 
 export type Mood = "低落" | "平静" | "轻松" | "愉快" | "疲惫";
 
+export type MealSlot = "breakfast" | "lunch" | "dinner" | "snack";
+export type MealSource = "manual" | "auto";
+export type FoodDataCompleteness = "complete" | "partial" | "missing";
+export type WellnessCategory = "tea" | "tonic" | "supplement";
+export type WellnessEvidenceLevel = "traditional" | "limited" | "established";
+
 export type FoodCategory =
   | "staple"
   | "vegetable"
@@ -43,6 +49,17 @@ export interface Food {
   tags: string[];
   allergens: string[];
   note?: string;
+  source?: "builtin" | "custom";
+  dataCompleteness?: FoodDataCompleteness;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CustomFood extends Food {
+  source: "custom";
+  dataCompleteness: FoodDataCompleteness;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Profile {
@@ -60,6 +77,7 @@ export interface Profile {
 
 export interface Preferences {
   favoriteFoodIds: string[];
+  favoriteWellnessIds: string[];
   recentFoodUsage: Record<string, string[]>;
   hiddenModules: string[];
 }
@@ -78,6 +96,10 @@ export interface DailyState {
 export interface MealItem {
   foodId: string;
   grams: number;
+  slot?: MealSlot;
+  source?: MealSource;
+  foodName?: string;
+  emoji?: string;
 }
 
 export interface MealEntry {
@@ -86,12 +108,41 @@ export interface MealEntry {
   updatedAt: string;
 }
 
+export interface WellnessItem {
+  id: string;
+  name: string;
+  category: WellnessCategory;
+  emoji: string;
+  summary: string;
+  benefits: string[];
+  risks: string[];
+  notSuitable: string[];
+  usage: string;
+  evidenceLevel: WellnessEvidenceLevel;
+  evidenceNote: string;
+  addsWater: boolean;
+  custom?: boolean;
+  createdAt?: string;
+}
+
+export interface WellnessLog {
+  id: string;
+  itemId: string;
+  kind: "drink" | "use";
+  amountMl?: number;
+  loggedAt: string;
+}
+
 export interface AppData {
   schemaVersion: number;
   profile: Profile;
   preferences: Preferences;
   daily: Record<string, DailyState>;
   meals: Record<string, MealEntry>;
+  pantryFoodIds: string[];
+  customFoods: CustomFood[];
+  customWellnessItems: WellnessItem[];
+  wellnessLogs: Record<string, WellnessLog[]>;
   modules: Record<string, unknown>;
   meta: {
     createdAt: string;

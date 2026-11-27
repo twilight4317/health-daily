@@ -50,6 +50,10 @@ export function TrendsPage() {
   const { data } = useAppStore();
   const [metric, setMetric] = useState<TrendMetric>("sleep");
   const today = toDateKey();
+  const allFoods = useMemo(
+    () => [...foods, ...data.customFoods],
+    [data.customFoods]
+  );
   const last14 = useMemo(() => getLastDays(14, today), [today]);
   const last28 = useMemo(() => getLastDays(28, today), [today]);
   const weekKeys = useMemo(() => {
@@ -57,12 +61,12 @@ export function TrendsPage() {
     return Array.from({ length: 7 }, (_, index) => shiftDate(start, index));
   }, [today]);
   const weeklyProgress = useMemo(
-    () => calculateWeeklyProgress(foods, data.meals, weekKeys),
-    [data.meals, weekKeys]
+    () => calculateWeeklyProgress(allFoods, data.meals, weekKeys),
+    [allFoods, data.meals, weekKeys]
   );
   const trendData = last14.map((date) => {
     const day = data.daily[date];
-    const nutrients = sumNutrients(foods, data.meals[date]?.items ?? []);
+    const nutrients = sumNutrients(allFoods, data.meals[date]?.items ?? []);
     let value = 0;
     if (metric === "sleep") value = day?.sleepHours ?? 0;
     if (metric === "water") value = day?.waterMl ?? 0;

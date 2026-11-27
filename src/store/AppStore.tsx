@@ -7,7 +7,15 @@ import {
   useState,
   type ReactNode
 } from "react";
-import type { AppData, DailyState, MealItem, Preferences, Profile } from "../types";
+import type {
+  AppData,
+  CustomFood,
+  DailyState,
+  MealItem,
+  Preferences,
+  Profile,
+  WellnessItem
+} from "../types";
 import {
   createEmptyAppData,
   loadAppData,
@@ -24,7 +32,14 @@ interface AppContextValue {
   updateDaily: (date: string, patch: Partial<DailyState>) => void;
   updateMeal: (date: string, items: MealItem[]) => void;
   toggleFavorite: (foodId: string) => void;
+  toggleWellnessFavorite: (itemId: string) => void;
   recordFoodUsage: (foodIds: string[], date?: string) => void;
+  addOrUpdateCustomFood: (food: CustomFood) => void;
+  deleteCustomFood: (foodId: string) => void;
+  togglePantryFood: (foodId: string) => void;
+  addCustomWellnessItem: (item: WellnessItem) => void;
+  logWellness: (date: string, item: WellnessItem) => void;
+  removeWellnessLog: (date: string, logId: string) => void;
   replaceData: (data: AppData) => void;
   resetData: () => void;
 }
@@ -37,7 +52,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setData((current) => saveAppData(current));
-  }, [data.daily, data.meals, data.preferences, data.profile, data.modules]);
+  }, [
+    data.daily,
+    data.meals,
+    data.preferences,
+    data.profile,
+    data.modules,
+    data.customFoods,
+    data.customWellnessItems,
+    data.pantryFoodIds,
+    data.wellnessLogs
+  ]);
 
   const completeOnboarding = useCallback(
     (profile: Omit<Profile, "onboardingComplete">) => {
@@ -111,6 +136,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const toggleWellnessFavorite = useCallback((itemId: string) => {
+    setData((current) => {
+      const currentFavorites = current.preferences.favoriteWellnessIds;
+      const favoriteWellnessIds = currentFavorites.includes(itemId)
+        ? currentFavorites.filter((id) => id !== itemId)
+        : [...currentFavorites, itemId];
+      return {
+        ...current,
+        preferences: { ...current.preferences, favoriteWellnessIds }
+      };
+    });
+  }, []);
+
   const recordFoodUsage = useCallback((foodIds: string[], date = toDateKey()) => {
     setData((current) => {
       const recentFoodUsage = { ...current.preferences.recentFoodUsage };
@@ -125,6 +163,118 @@ export function AppProvider({ children }: { children: ReactNode }) {
         preferences: { ...current.preferences, recentFoodUsage }
       };
     });
+  }, []);
+
+  const addOrUpdateCustomFood = useCallback((food: CustomFood) => {
+    setData((current) => {
+      const exists = current.customFoods.some((item) => item.id === food.id);
+      return {
+        ...current,
+        customFoods: exists
+          ? current.customFoods.map((item) => (item.id === food.id ? food : item))
+          : [...current.customFoods, food]
+      };
+    });
+  }, []);
+
+  const deleteCustomFood = useCallback((foodId: string) => {
+    setData((current) => ({
+      ...current,
+      customFoods: current.customFoods.filter((food) => food.id !== foodId),
+      pantryFoodIds: current.pantryFoodIds.filter((id) => id !== foodId),
+      preferences: {
+        ...current.preferences,
+        favoriteFoodIds: current.preferences.favoriteFoodIds.filter(
+          (id) => id !== foodId
+        )
+      }
+    }));
+  }, []);
+
+  const togglePantryFood = useCallback((foodId: string) => {
+    setData((current) => ({
+      ...current,
+      pantryFoodIds: current.pantryFoodIds.includes(foodId)
+        ? current.pantryFoodIds.filter((id) => id !== foodId)
+        : [...current.pantryFoodIds, foodId]
+    }));
+  }, []);
+
+  const addCustomWellnessItem = useCallback((item: WellnessItem) => {
+    setData((current) => ({
+      ...current,
+      customWellnessItems: current.customWellnessItems.some(
+        (existing) => existing.id === item.id
+      )
+        ? current.customWellnessItems.map((existing) =>
+            existing.id === item.id ? item : existing
+          )
+        : [...current.customWellnessItems, item]
+    }));
+  }, []);
+
+  const logWellness = useCallback((date: string, item: WellnessItem) => {
+    setData((current) => {
+      const logs = current.wellnessLogs[date] ?? [];
+      if (!item.addsWater) {
+        const existing = logs.find(
+          (log) => log.itemId === item.id && log.kind === "use"
+        );
+        if (existing) {
+          return {
+            ...current,
+            wellnessLogs: {
+              ...current.wellnessLogs,
+              [date]: logs.filter((log) => log.id !== existing.id)
+            }
+          };
+        }
+      }
+
+      const amountMl = item.addsWater ? 250 : undefined;
+      const daily = current.daily[date] ?? {
+        date,
+        updatedAt: new Date().toISOString()
+      };
+      return {
+        ...current,
+        daily: item.addsWater
+          ? {
+              ...current.daily,
+              [date]: {
+                ...daily,
+                waterMl: (daily.waterMl ?? 0) + 250,
+                updatedAt: new Date().toISOString()
+              }
+            }
+          : current.daily,
+        wellnessLogs: {
+          ...current.wellnessLogs,
+          [date]: [
+            ...logs,
+            {
+              id: crypto.randomUUID(),
+              itemId: item.id,
+              kind: item.addsWater ? "drink" : "use",
+              amountMl,
+              loggedAt: new Date().toISOString()
+            }
+          ]
+        }
+      };
+    });
+  }, []);
+
+  const removeWellnessLog = useCallback((date: string, logId: string) => {
+    setData((current) => ({
+      ...current,
+      wellnessLogs: {
+        ...current.wellnessLogs,
+        [date]: (current.wellnessLogs[date] ?? []).filter(
+          (log) => log.id !== logId
+        )
+      }
+    }));
   }, []);
 
   const replaceData = useCallback((nextData: AppData) => {
@@ -145,7 +295,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateDaily,
       updateMeal,
       toggleFavorite,
+      toggleWellnessFavorite,
       recordFoodUsage,
+      addOrUpdateCustomFood,
+      deleteCustomFood,
+      togglePantryFood,
+      addCustomWellnessItem,
+      logWellness,
+      removeWellnessLog,
       replaceData,
       resetData
     }),
@@ -158,7 +315,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       updateDaily,
       updateMeal,
       toggleFavorite,
+      toggleWellnessFavorite,
       recordFoodUsage,
+      addOrUpdateCustomFood,
+      deleteCustomFood,
+      togglePantryFood,
+      addCustomWellnessItem,
+      logWellness,
+      removeWellnessLog,
       replaceData,
       resetData
     ]

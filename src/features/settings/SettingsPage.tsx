@@ -311,7 +311,7 @@ export function SettingsPage() {
               />
             </div>
             <p className="settings-note">
-              备份包含档案、每日状态、餐盘、收藏和偏好。请妥善保管导出文件。
+              备份包含档案、每日状态、餐盘、现有食材、自定义食物、茶饮滋补记录、收藏和偏好。请妥善保管导出文件。
             </p>
           </section>
 

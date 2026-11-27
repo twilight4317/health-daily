@@ -21,7 +21,7 @@ await page.getByRole("button", { name: "继续" }).click();
 await page.getByRole("button", { name: "开始使用" }).click();
 await page.getByRole("heading", { name: /先照顾好/ }).waitFor();
 const savedProfile = await page.evaluate(() =>
-  localStorage.getItem("health-daily:app-data:v1")
+  localStorage.getItem("health-daily:app-data:v2")
 );
 await context.close();
 

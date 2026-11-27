@@ -33,3 +33,12 @@ export function getWeekStart(dateKey = toDateKey()): string {
   const day = date.getDay() || 7;
   return shiftDate(dateKey, 1 - day);
 }
+
+export function inferMealSlot(value: Date | string = new Date()): "breakfast" | "lunch" | "dinner" | "snack" {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const hour = date.getHours();
+  if (hour < 10) return "breakfast";
+  if (hour < 15) return "lunch";
+  if (hour < 21) return "dinner";
+  return "snack";
+}
