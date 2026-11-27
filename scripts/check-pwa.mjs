@@ -1,11 +1,12 @@
 import { chromium } from "playwright";
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+const url = process.argv[2] ?? "http://127.0.0.1:4174/";
 const browser = await chromium.launch({ headless: true, executablePath });
 const context = await browser.newContext();
 const page = await context.newPage();
 
-await page.goto("http://127.0.0.1:4174/", { waitUntil: "networkidle" });
+await page.goto(url, { waitUntil: "networkidle" });
 const manifest = await page.evaluate(async () => {
   const href = document.querySelector('link[rel="manifest"]')?.getAttribute("href");
   return href ? (await fetch(href)).json() : null;
