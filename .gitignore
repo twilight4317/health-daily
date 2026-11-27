@@ -1,0 +1,9 @@
+node_modules
+dist
+.vite
+artifacts
+*.log
+*.tsbuildinfo
+playwright-report
+test-results
+*.local
